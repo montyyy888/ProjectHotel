@@ -8,16 +8,13 @@ namespace Hotel
     {
         const double PricePerNight = 1200.0;  // ціна за ніч, грн
         const double DiscountPercent = 10.0;  // знижка, %
+        const int Capacity = 100;             // місткість масивів
         static void Main(string[] args)
         {
             Console.OutputEncoding = Encoding.UTF8;
 
-            const int Capacity = 100;                 // місткість масиву
-            double[] values = new double[Capacity];   // ціни за ніч, грн
-            int count = 0;                            // скільки місць зайнято
             bool running = true;
             while (running)
-
             {
                 ShowMenu();
 
@@ -27,27 +24,18 @@ namespace Hotel
 
                 switch (choice)
                 {
-                    case "1": ShowAbout(); Pause(); break;
-                    case "2": ShowCostTable(); Pause(); break;
-                    case "3": ShowOccupancyTable(); Pause(); break;
-                    case "4":
-                        {
-                            double newValue = ReadDouble("Введіть ціну за ніч (0–100000): ", 0, 100000);
-                            AddValue(values, ref count, newValue, Capacity);
-                            Console.WriteLine("Записів тепер (лічильник у Main): " + count);
-                            Pause();
-                            break;
-                        }
-                    case "5": ShowValues(values, count); Pause(); break;
-                    case "6": ShowStatistics(values, count); Pause(); break;
-                    case "7": DemoValueVsReference(); Pause(); break;
-                    case "8":
-                        {
-                            int number = ReadInt("Номер для видалення (як у таблиці): ", 1, Capacity);
-                            RemoveAt(values, ref count, number - 1);
-                            Pause();
-                            break;
-                        }
+                    case "1": ShowNotDone(); Pause(); break;
+                    case "2": ShowNotDone(); Pause(); break;
+                    case "3": ShowNotDone(); Pause(); break;
+                    case "4": ShowNotDone(); Pause(); break;
+                    case "5": ShowNotDone(); Pause(); break;
+                    case "6": ShowNotDone(); Pause(); break;
+                    case "7": ShowNotDone(); Pause(); break;
+                    case "8": ShowNotDone(); Pause(); break;
+                    case "9": ShowNotDone(); Pause(); break;
+                    case "10": ShowNotDone(); Pause(); break;
+                    case "11": ShowNotDone(); Pause(); break;
+                    case "12": RunExercises(); break;
                     case "0": running = false; break;
                     default:
                         Console.WriteLine("Немає такого пункту. Спробуйте ще раз.");
@@ -60,6 +48,77 @@ namespace Hotel
         static void ShowMenu()
         {
             PrintTitle("Готель");
+            Console.WriteLine("1 — показати всі записи");
+            Console.WriteLine("2 — додати запис");
+            Console.WriteLine("3 — знайти за умовою");
+            Console.WriteLine("4 — змінити запис");
+            Console.WriteLine("5 — видалити запис");
+            Console.WriteLine("6 — зведена таблиця");
+            Console.WriteLine("7 — зберегти у файл");
+            Console.WriteLine("8 — завантажити з файлу");
+            Console.WriteLine("9 — експорт у CSV");
+            Console.WriteLine("10 — довідник категорій");
+            Console.WriteLine("11 — заповнити готовими записами");
+            Console.WriteLine("12 — вправи попередніх робіт (лаб. 7–9)");
+            Console.WriteLine("0 — вихід");
+            Console.Write("Ваш вибір: ");
+        }
+
+        // Пункти, яких ще немає в проєкті
+        static void ShowNotDone()
+        {
+            Console.WriteLine("Поки не зроблено.");
+        }
+
+        // Підменю: вправи лабораторних 7–9, які вже працювали
+        static void RunExercises()
+        {
+            double[] priceList = new double[Capacity];   // ціни за ніч (лаб. 9)
+            int priceCount = 0;                          // скільки місць зайнято
+
+            bool inside = true;
+            while (inside)
+            {
+                ShowExercisesMenu();
+
+                string choice = (Console.ReadLine() ?? "").Trim();
+                Console.WriteLine();
+
+                switch (choice)
+                {
+                    case "1": ShowAbout(); Pause(); break;
+                    case "2": ShowCostTable(); Pause(); break;
+                    case "3": ShowOccupancyTable(); Pause(); break;
+                    case "4":
+                        {
+                            double newValue = ReadDouble("Введіть ціну за ніч (0–100000): ", 0, 100000);
+                            AddValue(priceList, ref priceCount, newValue, Capacity);
+                            Console.WriteLine("Записів тепер: " + priceCount);
+                            Pause();
+                            break;
+                        }
+                    case "5": ShowValues(priceList, priceCount); Pause(); break;
+                    case "6": ShowStatistics(priceList, priceCount); Pause(); break;
+                    case "7": DemoValueVsReference(); Pause(); break;
+                    case "8":
+                        {
+                            int number = ReadInt("Номер для видалення (як у таблиці): ", 1, Capacity);
+                            RemoveAt(priceList, ref priceCount, number - 1);
+                            Pause();
+                            break;
+                        }
+                    case "0": inside = false; break;
+                    default:
+                        Console.WriteLine("Немає такого пункту. Спробуйте ще раз.");
+                        Pause();
+                        break;
+                }
+            }
+        }
+
+        static void ShowExercisesMenu()
+        {
+            PrintTitle("Вправи попередніх робіт");
             Console.WriteLine("1 — довідка про програму");
             Console.WriteLine("2 — вартість проживання");
             Console.WriteLine("3 — завантаженість готелю по днях");
@@ -68,10 +127,9 @@ namespace Hotel
             Console.WriteLine("6 — показати статистику");
             Console.WriteLine("7 — дослід: значення і посилання");
             Console.WriteLine("8 — видалити за номером");
-            Console.WriteLine("0 — вихід");
+            Console.WriteLine("0 — назад");
             Console.Write("Ваш вибір: ");
         }
-
         static void PrintTitle(string title)
         {
             Console.WriteLine("=== " + title + " ===");
