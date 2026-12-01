@@ -37,7 +37,7 @@ namespace Hotel
 
                 switch (choice)
                 {
-                    case "1": ShowNotDone(); Pause(); break;
+                    case "1": ShowBookings(); Pause(); break;
                     case "2": AddBooking(); Pause(); break;
                     case "3": ShowNotDone(); Pause(); break;
                     case "4": ShowNotDone(); Pause(); break;
@@ -47,7 +47,7 @@ namespace Hotel
                     case "8": ShowNotDone(); Pause(); break;
                     case "9": ShowNotDone(); Pause(); break;
                     case "10": ShowNotDone(); Pause(); break;
-                    case "11": ShowNotDone(); Pause(); break;
+                    case "11": FillSample(); Pause(); break;
                     case "12": RunExercises(); break;
                     case "0": running = false; break;
                     default:
@@ -554,6 +554,71 @@ namespace Hotel
             // ...і лише потім записуємо в масиви
             StoreBooking(guest, room, categoryId, arrival, nightCount, price, isPaid);
             Console.WriteLine("Додано бронь " + bookingNumbers[count - 1] + ".");
+        }
+
+        // Виводить усі бронювання таблицею; підсумок рахує окремий метод
+        static void ShowBookings()
+        {
+            if (count == 0)
+            {
+                Console.WriteLine("Записів поки немає.");
+                return;
+            }
+
+            Console.WriteLine($"{"Бронь",-9}{"Гість",-16}{"Кімн.",6}{"Кат.",5}{"Заїзд",12}{"Ночей",7}{"Ціна/ніч",11}{"Сплачено",10}");
+            for (int i = 0; i < count; i++)
+            {
+                string date = arrivals[i].ToString("dd.MM.yyyy");
+                string mark = paid[i] ? "так" : "ні";
+                Console.WriteLine($"{bookingNumbers[i],-9}{guests[i],-16}{rooms[i],6}{categoryIds[i],5}{date,12}{nightCounts[i],7}{nightPrices[i],11:F2}{mark,10}");
+            }
+
+            Console.WriteLine($"\nЗаписів: {count}.");
+            double due = CalculateAmountDue(nightPrices, nightCounts, paid, count);
+            Console.WriteLine($"Сума до сплати: {due:F2} грн");
+        }
+
+        // Сума до сплати: ціна за ніч × ночі для неоплачених броней; нічого не виводить
+        static double CalculateAmountDue(double[] priceList, int[] nightList, bool[] paidList, int itemCount)
+        {
+            double sum = 0;
+            for (int i = 0; i < itemCount; i++)
+            {
+                if (!paidList[i])
+                {
+                    sum += priceList[i] * nightList[i];
+                }
+            }
+            return sum; // порожнє сховище дає 0, ділення тут немає
+        }
+
+        // Заповнює сховище готовими записами без запитань
+        static void FillSample()
+        {
+            string[] sampleGuests = { "Коваленко", "Шевченко", "Мельник", "Бондаренко", "Ткаченко", "Олійник" };
+            int[] sampleRooms = { 101, 205, 312, 104, 220, 401 };
+            int[] sampleCategories = { 1, 2, 3, 1, 2, 4 };
+            DateTime[] sampleDates =
+            {
+                new DateTime(2026, 12, 3), new DateTime(2026, 12, 5), new DateTime(2026, 12, 7),
+                new DateTime(2026, 12, 10), new DateTime(2026, 12, 12), new DateTime(2026, 12, 15)
+            };
+            int[] sampleNights = { 3, 2, 5, 1, 4, 7 };
+            double[] samplePrices = { 1200.0, 1800.0, 2500.0, 1200.0, 1800.0, 3500.0 };
+            bool[] samplePaid = { true, false, false, true, false, true };
+
+            int before = count;
+            for (int i = 0; i < sampleGuests.Length; i++)
+            {
+                bool stored = StoreBooking(sampleGuests[i], sampleRooms[i], sampleCategories[i],
+                                           sampleDates[i], sampleNights[i], samplePrices[i], samplePaid[i]);
+                if (!stored)
+                {
+                    Console.WriteLine("Сховище заповнене.");
+                    break;
+                }
+            }
+            Console.WriteLine("Додано готових записів: " + (count - before));
         }
     }
 }
