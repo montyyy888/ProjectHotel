@@ -9,6 +9,19 @@ namespace Hotel
         const double PricePerNight = 1200.0;  // ціна за ніч, грн
         const double DiscountPercent = 10.0;  // знижка, %
         const int Capacity = 100;             // місткість масивів
+
+        // Сховище бронювань: паралельні масиви, запис i лежить під індексом i в кожному
+        static string[] bookingNumbers = new string[Capacity];   // номер броні
+        static string[] guests = new string[Capacity];           // прізвище гостя
+        static int[] rooms = new int[Capacity];                  // номер кімнати
+        static int[] categoryIds = new int[Capacity];            // код категорії (поки вводиться вручну)
+        static DateTime[] arrivals = new DateTime[Capacity];     // дата заїзду
+        static int[] nightCounts = new int[Capacity];            // кількість ночей
+        static double[] nightPrices = new double[Capacity];      // ціна за ніч
+        static bool[] paid = new bool[Capacity];                 // чи сплачено
+        static int count = 0;                                    // скільки місць зайнято
+        static int nextId = 1;                                   // лічильник номерів, окремо від count
+
         static void Main(string[] args)
         {
             Console.OutputEncoding = Encoding.UTF8;
@@ -25,7 +38,7 @@ namespace Hotel
                 switch (choice)
                 {
                     case "1": ShowNotDone(); Pause(); break;
-                    case "2": ShowNotDone(); Pause(); break;
+                    case "2": AddBooking(); Pause(); break;
                     case "3": ShowNotDone(); Pause(); break;
                     case "4": ShowNotDone(); Pause(); break;
                     case "5": ShowNotDone(); Pause(); break;
@@ -445,6 +458,102 @@ namespace Hotel
             count--;
             values[count] = 0; // звільнене місце обнуляємо
             Console.WriteLine("Елемент видалено.");
+        }
+
+        // Питає рядок, доки його довжина після Trim не потрапить у межі
+        static string ReadText(string prompt, int minLength, int maxLength)
+        {
+            while (true)
+            {
+                Console.Write(prompt);
+                string text = (Console.ReadLine() ?? "").Trim();
+
+                if (text.Length >= minLength && text.Length <= maxLength)
+                {
+                    return text;
+                }
+                Console.WriteLine("Помилка! Потрібно від " + minLength + " до " + maxLength + " символів.");
+            }
+        }
+
+        // Питає дату у форматі дд.мм.рррр, доки вона не буде існуючою
+        static DateTime ReadDate(string prompt)
+        {
+            while (true)
+            {
+                Console.Write(prompt);
+                string text = (Console.ReadLine() ?? "").Trim();
+
+                if (DateTime.TryParseExact(text, "dd.MM.yyyy", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime date))
+                {
+                    return date;
+                }
+                Console.WriteLine("Помилка! Потрібна існуюча дата у форматі дд.мм.рррр.");
+            }
+        }
+
+        // Питає так/ні, повертає true для «так»
+        static bool ReadYesNo(string prompt)
+        {
+            while (true)
+            {
+                Console.Write(prompt);
+                string text = (Console.ReadLine() ?? "").Trim().ToLower();
+
+                if (text == "так")
+                {
+                    return true;
+                }
+                if (text == "ні")
+                {
+                    return false;
+                }
+                Console.WriteLine("Помилка! Введіть «так» або «ні».");
+            }
+        }
+
+        // Єдине місце, де запис потрапляє в усі масиви; false, якщо сховище заповнене
+        static bool StoreBooking(string guest, int room, int categoryId, DateTime arrival, int nightCount, double price, bool isPaid)
+        {
+            if (count == Capacity)
+            {
+                return false;
+            }
+
+            bookingNumbers[count] = "BR-" + nextId.ToString("D3"); // номер призначає програма
+            guests[count] = guest;
+            rooms[count] = room;
+            categoryIds[count] = categoryId;
+            arrivals[count] = arrival;
+            nightCounts[count] = nightCount;
+            nightPrices[count] = price;
+            paid[count] = isPaid;
+            count++;
+            nextId++;
+            return true;
+        }
+
+        // Збирає всі поля з перевіркою й додає бронювання
+        static void AddBooking()
+        {
+            if (count == Capacity)
+            {
+                Console.WriteLine("Сховище заповнене, видаліть щось зайве.");
+                return;
+            }
+
+            // Спершу збираємо всі значення в локальні змінні...
+            string guest = ReadText("Прізвище гостя (2–15 символів): ", 2, 15);
+            int room = ReadInt("Номер кімнати (1–999): ", 1, 999);
+            int categoryId = ReadInt("Код категорії (1–4): ", 1, 4);
+            DateTime arrival = ReadDate("Дата заїзду (дд.мм.рррр): ");
+            int nightCount = ReadInt("Кількість ночей (1–365): ", 1, 365);
+            double price = ReadDouble("Ціна за ніч, грн (0–100000): ", 0, 100000);
+            bool isPaid = ReadYesNo("Чи сплачено (так/ні): ");
+
+            // ...і лише потім записуємо в масиви
+            StoreBooking(guest, room, categoryId, arrival, nightCount, price, isPaid);
+            Console.WriteLine("Додано бронь " + bookingNumbers[count - 1] + ".");
         }
     }
 }
