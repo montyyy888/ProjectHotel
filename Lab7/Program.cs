@@ -40,7 +40,7 @@ namespace Hotel
                     case "1": ShowBookings(); Pause(); break;
                     case "2": AddBooking(); Pause(); break;
                     case "3": SearchBookings(); Pause(); break;
-                    case "4": ShowNotDone(); Pause(); break;
+                    case "4": EditBooking(); Pause(); break;
                     case "5": ShowNotDone(); Pause(); break;
                     case "6": ShowNotDone(); Pause(); break;
                     case "7": ShowNotDone(); Pause(); break;
@@ -711,6 +711,170 @@ namespace Hotel
             {
                 Console.WriteLine("Знайдено: " + found + ".");
             }
+        }
+
+        // Лінійний пошук: повертає індекс броні з номером BR-xxx або -1
+        static int FindIndexByNumber(string[] numberList, int itemCount, int number)
+        {
+            string wanted = "BR-" + number.ToString("D3");
+            for (int i = 0; i < itemCount; i++)
+            {
+                if (numberList[i] == wanted)
+                {
+                    return i; // знайшли — виходимо одразу
+                }
+            }
+            return -1; // дійшли до кінця, нічого немає
+        }
+
+        // Далі п'ять методів введення: порожній Enter лишає поточне значення
+
+        static string ReadTextKeep(string prompt, string current, int minLength, int maxLength)
+        {
+            while (true)
+            {
+                Console.Write(prompt + " [" + current + "]: ");
+                string text = (Console.ReadLine() ?? "").Trim();
+
+                if (text.Length == 0)
+                {
+                    return current;
+                }
+                if (text.Length >= minLength && text.Length <= maxLength)
+                {
+                    return text;
+                }
+                Console.WriteLine("Помилка! Потрібно від " + minLength + " до " + maxLength + " символів.");
+            }
+        }
+
+        static int ReadIntKeep(string prompt, int current, int min, int max)
+        {
+            while (true)
+            {
+                Console.Write(prompt + " [" + current + "]: ");
+                string text = (Console.ReadLine() ?? "").Trim();
+
+                if (text.Length == 0)
+                {
+                    return current;
+                }
+
+                int value;
+                if (!int.TryParse(text, out value))
+                {
+                    Console.WriteLine("Помилка! Потрібне ціле число. Спробуйте ще раз.");
+                }
+                else if (value < min || value > max)
+                {
+                    Console.WriteLine("Помилка! Число має бути від " + min + " до " + max + ".");
+                }
+                else
+                {
+                    return value;
+                }
+            }
+        }
+
+        static double ReadDoubleKeep(string prompt, double current, double min, double max)
+        {
+            while (true)
+            {
+                Console.Write(prompt + " [" + current.ToString("F2") + "]: ");
+                string text = (Console.ReadLine() ?? "").Trim();
+
+                if (text.Length == 0)
+                {
+                    return current;
+                }
+
+                double value;
+                bool ok = double.TryParse(text, NumberStyles.Float, CultureInfo.CurrentCulture, out value)
+                       || double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out value);
+
+                if (!ok)
+                {
+                    Console.WriteLine("Помилка! Це не число. Спробуйте ще раз.");
+                }
+                else if (!(value >= min && value <= max))
+                {
+                    Console.WriteLine("Помилка! Число має бути від " + min + " до " + max + ".");
+                }
+                else
+                {
+                    return value;
+                }
+            }
+        }
+
+        static DateTime ReadDateKeep(string prompt, DateTime current)
+        {
+            while (true)
+            {
+                Console.Write(prompt + " [" + current.ToString("dd.MM.yyyy") + "]: ");
+                string text = (Console.ReadLine() ?? "").Trim();
+
+                if (text.Length == 0)
+                {
+                    return current;
+                }
+                if (DateTime.TryParseExact(text, "dd.MM.yyyy", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime date))
+                {
+                    return date;
+                }
+                Console.WriteLine("Помилка! Потрібна існуюча дата у форматі дд.мм.рррр.");
+            }
+        }
+
+        static bool ReadYesNoKeep(string prompt, bool current)
+        {
+            while (true)
+            {
+                Console.Write(prompt + " [" + (current ? "так" : "ні") + "]: ");
+                string text = (Console.ReadLine() ?? "").Trim().ToLower();
+
+                if (text.Length == 0)
+                {
+                    return current;
+                }
+                if (text == "так")
+                {
+                    return true;
+                }
+                if (text == "ні")
+                {
+                    return false;
+                }
+                Console.WriteLine("Помилка! Введіть «так» або «ні».");
+            }
+        }
+
+        // Зміна запису за номером; номер броні не редагується
+        static void EditBooking()
+        {
+            if (count == 0)
+            {
+                Console.WriteLine("Сховище порожнє.");
+                return;
+            }
+
+            int number = ReadInt("Номер броні (число з BR-xxx): ", 1, 100000);
+            int index = FindIndexByNumber(bookingNumbers, count, number);
+            if (index == -1)
+            {
+                Console.WriteLine("Броні BR-" + number.ToString("D3") + " немає.");
+                return;
+            }
+
+            Console.WriteLine("Змінюємо бронь " + bookingNumbers[index] + ". Порожній Enter лишає значення.");
+            guests[index] = ReadTextKeep("Прізвище гостя (2–15 символів)", guests[index], 2, 15);
+            rooms[index] = ReadIntKeep("Номер кімнати (1–999)", rooms[index], 1, 999);
+            categoryIds[index] = ReadIntKeep("Код категорії (1–4)", categoryIds[index], 1, 4);
+            arrivals[index] = ReadDateKeep("Дата заїзду (дд.мм.рррр)", arrivals[index]);
+            nightCounts[index] = ReadIntKeep("Кількість ночей (1–365)", nightCounts[index], 1, 365);
+            nightPrices[index] = ReadDoubleKeep("Ціна за ніч, грн (0–100000)", nightPrices[index], 0, 100000);
+            paid[index] = ReadYesNoKeep("Чи сплачено (так/ні)", paid[index]);
+            Console.WriteLine("Бронь " + bookingNumbers[index] + " змінено.");
         }
     }
 }
