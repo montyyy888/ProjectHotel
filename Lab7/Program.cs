@@ -39,7 +39,7 @@ namespace Hotel
                 {
                     case "1": ShowBookings(); Pause(); break;
                     case "2": AddBooking(); Pause(); break;
-                    case "3": ShowNotDone(); Pause(); break;
+                    case "3": SearchBookings(); Pause(); break;
                     case "4": ShowNotDone(); Pause(); break;
                     case "5": ShowNotDone(); Pause(); break;
                     case "6": ShowNotDone(); Pause(); break;
@@ -556,6 +556,19 @@ namespace Hotel
             Console.WriteLine("Додано бронь " + bookingNumbers[count - 1] + ".");
         }
 
+        // Шапка таблиці бронювань
+        static void PrintBookingsHeader()
+        {
+            Console.WriteLine($"{"Бронь",-9}{"Гість",-16}{"Кімн.",6}{"Кат.",5}{"Заїзд",12}{"Ночей",7}{"Ціна/ніч",11}{"Сплачено",10}");
+        }
+
+        // Один рядок таблиці: запис з індексом i
+        static void PrintBookingRow(int i)
+        {
+            string date = arrivals[i].ToString("dd.MM.yyyy");
+            string mark = paid[i] ? "так" : "ні";
+            Console.WriteLine($"{bookingNumbers[i],-9}{guests[i],-16}{rooms[i],6}{categoryIds[i],5}{date,12}{nightCounts[i],7}{nightPrices[i],11:F2}{mark,10}");
+        }
         // Виводить усі бронювання таблицею; підсумок рахує окремий метод
         static void ShowBookings()
         {
@@ -565,12 +578,10 @@ namespace Hotel
                 return;
             }
 
-            Console.WriteLine($"{"Бронь",-9}{"Гість",-16}{"Кімн.",6}{"Кат.",5}{"Заїзд",12}{"Ночей",7}{"Ціна/ніч",11}{"Сплачено",10}");
+            PrintBookingsHeader();
             for (int i = 0; i < count; i++)
             {
-                string date = arrivals[i].ToString("dd.MM.yyyy");
-                string mark = paid[i] ? "так" : "ні";
-                Console.WriteLine($"{bookingNumbers[i],-9}{guests[i],-16}{rooms[i],6}{categoryIds[i],5}{date,12}{nightCounts[i],7}{nightPrices[i],11:F2}{mark,10}");
+                PrintBookingRow(i);
             }
 
             Console.WriteLine($"\nЗаписів: {count}.");
@@ -619,6 +630,87 @@ namespace Hotel
                 }
             }
             Console.WriteLine("Додано готових записів: " + (count - before));
+        }
+
+        // Меню пошуку: питає поле й викликає відповідний метод
+        static void SearchBookings()
+        {
+            if (count == 0)
+            {
+                Console.WriteLine("Сховище порожнє.");
+                return;
+            }
+
+            Console.WriteLine("Шукати за:");
+            Console.WriteLine("1 — частиною прізвища гостя");
+            Console.WriteLine("2 — діапазоном ціни за ніч");
+            int mode = ReadInt("Ваш вибір: ", 1, 2);
+
+            if (mode == 1)
+            {
+                string query = ReadText("Частина прізвища (регістр має значення): ", 1, 15);
+                SearchByGuest(query);
+            }
+            else
+            {
+                double low = ReadDouble("Ціна від, грн (0–100000): ", 0, 100000);
+                double high = ReadDouble("Ціна до, грн (не менше, ніж «від»): ", low, 100000); // нижня межа не більша за верхню
+                SearchByPrice(low, high);
+            }
+        }
+
+        // Виводить усі бронювання, де прізвище містить query, і скільки їх знайшлося
+        static void SearchByGuest(string query)
+        {
+            int found = 0;
+            for (int i = 0; i < count; i++)
+            {
+                if (guests[i].Contains(query))
+                {
+                    if (found == 0)
+                    {
+                        PrintBookingsHeader();
+                    }
+                    PrintBookingRow(i);
+                    found++;
+                }
+            }
+
+            if (found == 0)
+            {
+                Console.WriteLine("Нічого не знайдено.");
+            }
+            else
+            {
+                Console.WriteLine("Знайдено: " + found + ".");
+            }
+        }
+
+        // Виводить усі бронювання з ціною за ніч у межах [low; high] і скільки їх знайшлося
+        static void SearchByPrice(double low, double high)
+        {
+            int found = 0;
+            for (int i = 0; i < count; i++)
+            {
+                if (nightPrices[i] >= low && nightPrices[i] <= high)
+                {
+                    if (found == 0)
+                    {
+                        PrintBookingsHeader();
+                    }
+                    PrintBookingRow(i);
+                    found++;
+                }
+            }
+
+            if (found == 0)
+            {
+                Console.WriteLine("Нічого не знайдено.");
+            }
+            else
+            {
+                Console.WriteLine("Знайдено: " + found + ".");
+            }
         }
     }
 }
