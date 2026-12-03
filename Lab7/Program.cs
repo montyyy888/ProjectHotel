@@ -41,7 +41,7 @@ namespace Hotel
                     case "2": AddBooking(); Pause(); break;
                     case "3": SearchBookings(); Pause(); break;
                     case "4": EditBooking(); Pause(); break;
-                    case "5": ShowNotDone(); Pause(); break;
+                    case "5": DeleteBooking(); Pause(); break;
                     case "6": ShowNotDone(); Pause(); break;
                     case "7": ShowNotDone(); Pause(); break;
                     case "8": ShowNotDone(); Pause(); break;
@@ -49,6 +49,7 @@ namespace Hotel
                     case "10": ShowNotDone(); Pause(); break;
                     case "11": FillSample(); Pause(); break;
                     case "12": RunExercises(); break;
+                    case "13": ShowSummary(); Pause(); break;
                     case "0": running = false; break;
                     default:
                         Console.WriteLine("Немає такого пункту. Спробуйте ще раз.");
@@ -73,6 +74,7 @@ namespace Hotel
             Console.WriteLine("10 — довідник категорій");
             Console.WriteLine("11 — заповнити готовими записами");
             Console.WriteLine("12 — вправи попередніх робіт (лаб. 7–9)");
+            Console.WriteLine("13 — підсумки");
             Console.WriteLine("0 — вихід");
             Console.Write("Ваш вибір: ");
         }
@@ -875,6 +877,112 @@ namespace Hotel
             nightPrices[index] = ReadDoubleKeep("Ціна за ніч, грн (0–100000)", nightPrices[index], 0, 100000);
             paid[index] = ReadYesNoKeep("Чи сплачено (так/ні)", paid[index]);
             Console.WriteLine("Бронь " + bookingNumbers[index] + " змінено.");
+        }
+
+        // Видалення за номером: три перевірки, підтвердження, зсув усіх масивів, count--
+        static void DeleteBooking()
+        {
+            if (count == 0)
+            {
+                Console.WriteLine("Сховище порожнє.");
+                return;
+            }
+
+            int number = ReadInt("Номер броні (число з BR-xxx): ", 1, 100000);
+            int index = FindIndexByNumber(bookingNumbers, count, number);
+            if (index == -1)
+            {
+                Console.WriteLine("Броні BR-" + number.ToString("D3") + " немає.");
+                return;
+            }
+
+            string removed = bookingNumbers[index]; // запам'ятовуємо до зсуву
+            if (!ReadYesNo("Видалити бронь " + removed + " (" + guests[index] + ")? (так/ні): "))
+            {
+                Console.WriteLine("Скасовано.");
+                return;
+            }
+
+            // Зсуваємо ВСІ паралельні масиви в одному циклі; до count - 1, бо береться i + 1
+            for (int i = index; i < count - 1; i++)
+            {
+                bookingNumbers[i] = bookingNumbers[i + 1];
+                guests[i] = guests[i + 1];
+                rooms[i] = rooms[i + 1];
+                categoryIds[i] = categoryIds[i + 1];
+                arrivals[i] = arrivals[i + 1];
+                nightCounts[i] = nightCounts[i + 1];
+                nightPrices[i] = nightPrices[i + 1];
+                paid[i] = paid[i + 1];
+            }
+            count--; // nextId не зменшуємо: номери не повторюються
+            Console.WriteLine("Бронь " + removed + " видалено. Лишилося записів: " + count + ".");
+        }
+
+        // Підсумки за один прохід; кожна величина повертається через out, нічого не виводить
+        static void CalculateSummary(double[] priceList, int[] nightList, bool[] paidList, int itemCount,
+                                     out double amountDue, out double maxPrice, out int maxIndex,
+                                     out double minPrice, out int minIndex, out double average)
+        {
+            amountDue = 0;
+            maxPrice = 0;
+            maxIndex = -1;
+            minPrice = 0;
+            minIndex = -1;
+            average = 0;
+
+            if (itemCount == 0)
+            {
+                return; // порожнє сховище: звертатися до priceList[0] і ділити на itemCount не можна
+            }
+
+            maxPrice = priceList[0]; // початок з першого елемента, а не з нуля
+            maxIndex = 0;
+            minPrice = priceList[0];
+            minIndex = 0;
+            double priceSum = 0;
+
+            for (int i = 0; i < itemCount; i++)
+            {
+                priceSum += priceList[i];
+
+                if (priceList[i] > maxPrice)
+                {
+                    maxPrice = priceList[i];
+                    maxIndex = i;
+                }
+                if (priceList[i] < minPrice)
+                {
+                    minPrice = priceList[i];
+                    minIndex = i;
+                }
+                if (!paidList[i])
+                {
+                    amountDue += priceList[i] * nightList[i];
+                }
+            }
+
+            average = priceSum / itemCount; // itemCount > 0 гарантовано перевіркою вище
+        }
+
+        // Виводить підсумки; порожнє сховище дає повідомлення, а не NaN
+        static void ShowSummary()
+        {
+            if (count == 0)
+            {
+                Console.WriteLine("Сховище порожнє, підсумків немає.");
+                return;
+            }
+
+            CalculateSummary(nightPrices, nightCounts, paid, count,
+                             out double amountDue, out double maxPrice, out int maxIndex,
+                             out double minPrice, out int minIndex, out double average);
+
+            Console.WriteLine("Записів: " + count);
+            Console.WriteLine($"Сума до сплати: {amountDue:F2} грн");
+            Console.WriteLine($"Найбільша ціна за ніч: {maxPrice:F2} грн (бронь {bookingNumbers[maxIndex]})");
+            Console.WriteLine($"Найменша ціна за ніч: {minPrice:F2} грн (бронь {bookingNumbers[minIndex]})");
+            Console.WriteLine($"Середня ціна за ніч: {average:F2} грн");
         }
     }
 }
