@@ -9,6 +9,7 @@ namespace Hotel
         const double PricePerNight = 1200.0;  // ціна за ніч, грн
         const double DiscountPercent = 10.0;  // знижка, %
         const int Capacity = 100;             // місткість масивів
+        const int CatCapacity = 20;           // місткість довідника
 
         // Сховище бронювань: паралельні масиви, запис i лежить під індексом i в кожному
         static string[] bookingNumbers = new string[Capacity];   // номер броні
@@ -21,6 +22,14 @@ namespace Hotel
         static bool[] paid = new bool[Capacity];                 // чи сплачено
         static int count = 0;                                    // скільки місць зайнято
         static int nextId = 1;                                   // лічильник номерів, окремо від count
+
+
+        // Довідник категорій — друга сутність: ті самі паралельні масиви, тільки менше
+        static int[] catIds = new int[CatCapacity];              // код категорії
+        static string[] catNames = new string[CatCapacity];      // назва
+        static bool[] catActive = new bool[CatCapacity];         // чи активна
+        static int catCount = 0;                                 // скільки позицій у довіднику
+        static int nextCatId = 1;                                // лічильник кодів, окремо від catCount
 
         static void Main(string[] args)
         {
@@ -46,7 +55,7 @@ namespace Hotel
                     case "7": ShowNotDone(); Pause(); break;
                     case "8": ShowNotDone(); Pause(); break;
                     case "9": ShowNotDone(); Pause(); break;
-                    case "10": ShowNotDone(); Pause(); break;
+                    case "10": RunCategories(); break;
                     case "11": FillSample(); Pause(); break;
                     case "12": RunExercises(); break;
                     case "13": ShowSummary(); Pause(); break;
@@ -983,6 +992,161 @@ namespace Hotel
             Console.WriteLine($"Найбільша ціна за ніч: {maxPrice:F2} грн (бронь {bookingNumbers[maxIndex]})");
             Console.WriteLine($"Найменша ціна за ніч: {minPrice:F2} грн (бронь {bookingNumbers[minIndex]})");
             Console.WriteLine($"Середня ціна за ніч: {average:F2} грн");
+        }
+
+        // Позиція довідника за кодом: індекс або -1
+        static int CategoryIndex(int id)
+        {
+            for (int i = 0; i < catCount; i++)
+            {
+                if (catIds[i] == id)
+                {
+                    return i;
+                }
+            }
+            return -1;
+        }
+
+        // Код у назву; нічого не падає, якщо код вказує на неіснуючу позицію
+        static string CategoryName(int id)
+        {
+            int index = CategoryIndex(id);
+            if (index >= 0)
+            {
+                return catNames[index];
+            }
+            return "(невідома)";
+        }
+
+        // Скільки в довіднику активних позицій
+        static int CountActiveCategories()
+        {
+            int active = 0;
+            for (int i = 0; i < catCount; i++)
+            {
+                if (catActive[i])
+                {
+                    active++;
+                }
+            }
+            return active;
+        }
+
+        // Єдине місце, де позиція потрапляє в довідник;
+        // false, якщо довідник заповнений або така назва вже є (регістр не враховується)
+        static bool StoreCategory(string name)
+        {
+            if (catCount == CatCapacity)
+            {
+                return false;
+            }
+            for (int i = 0; i < catCount; i++)
+            {
+                if (catNames[i].ToLower() == name.ToLower())
+                {
+                    return false;
+                }
+            }
+
+            catIds[catCount] = nextCatId;
+            catNames[catCount] = name;
+            catActive[catCount] = true;
+            catCount++;
+            nextCatId++;
+            return true;
+        }
+
+        static void AddCategory()
+        {
+            if (catCount == CatCapacity)
+            {
+                Console.WriteLine("Довідник заповнений.");
+                return;
+            }
+
+            string name = ReadText("Назва категорії (2–10 символів): ", 2, 10);
+            if (StoreCategory(name))
+            {
+                Console.WriteLine("Додано категорію «" + name + "» з кодом " + catIds[catCount - 1] + ".");
+            }
+            else
+            {
+                Console.WriteLine("Така категорія вже є.");
+            }
+        }
+
+        // Усі позиції довідника, у тому числі вимкнені
+        static void ShowCategories()
+        {
+            if (catCount == 0)
+            {
+                Console.WriteLine("Довідник порожній.");
+                return;
+            }
+
+            Console.WriteLine($"{"Код",5}  {"Назва",-12}{"Активна",8}");
+            for (int i = 0; i < catCount; i++)
+            {
+                string mark = catActive[i] ? "так" : "ні";
+                Console.WriteLine($"{catIds[i],5}  {catNames[i],-12}{mark,8}");
+            }
+        }
+
+        // Позицію не видаляють, а вимикають (або вмикають назад): старі записи лишаються читабельними
+        static void ToggleCategory()
+        {
+            if (catCount == 0)
+            {
+                Console.WriteLine("Довідник порожній.");
+                return;
+            }
+
+            ShowCategories();
+            int id = ReadInt("Код категорії: ", 1, 100000);
+            int index = CategoryIndex(id);
+            if (index == -1)
+            {
+                Console.WriteLine("Категорії з кодом " + id + " немає.");
+                return;
+            }
+
+            catActive[index] = !catActive[index];
+            Console.WriteLine("Категорія «" + catNames[index] + "» тепер " + (catActive[index] ? "активна." : "вимкнена."));
+        }
+
+        // Підменю довідника
+        static void RunCategories()
+        {
+            bool inside = true;
+            while (inside)
+            {
+                ShowCategoriesMenu();
+
+                string choice = (Console.ReadLine() ?? "").Trim();
+                Console.WriteLine();
+
+                switch (choice)
+                {
+                    case "1": ShowCategories(); Pause(); break;
+                    case "2": AddCategory(); Pause(); break;
+                    case "3": ToggleCategory(); Pause(); break;
+                    case "0": inside = false; break;
+                    default:
+                        Console.WriteLine("Немає такого пункту. Спробуйте ще раз.");
+                        Pause();
+                        break;
+                }
+            }
+        }
+
+        static void ShowCategoriesMenu()
+        {
+            PrintTitle("Довідник категорій");
+            Console.WriteLine("1 — показати всі позиції");
+            Console.WriteLine("2 — додати категорію");
+            Console.WriteLine("3 — вимкнути або увімкнути");
+            Console.WriteLine("0 — назад");
+            Console.Write("Ваш вибір: ");
         }
     }
 }
