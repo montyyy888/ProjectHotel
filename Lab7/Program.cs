@@ -553,10 +553,17 @@ namespace Hotel
                 return;
             }
 
+            // Без активних категорій запис додати не можна
+            if (CountActiveCategories() == 0)
+            {
+                Console.WriteLine("Немає активних категорій. Спершу додайте їх (пункт 10).");
+                return;
+            }
+
             // Спершу збираємо всі значення в локальні змінні...
             string guest = ReadText("Прізвище гостя (2–15 символів): ", 2, 15);
             int room = ReadInt("Номер кімнати (1–999): ", 1, 999);
-            int categoryId = ReadInt("Код категорії (1–4): ", 1, 4);
+            int categoryId = SelectCategory();
             DateTime arrival = ReadDate("Дата заїзду (дд.мм.рррр): ");
             int nightCount = ReadInt("Кількість ночей (1–365): ", 1, 365);
             double price = ReadDouble("Ціна за ніч, грн (0–100000): ", 0, 100000);
@@ -570,7 +577,7 @@ namespace Hotel
         // Шапка таблиці бронювань
         static void PrintBookingsHeader()
         {
-            Console.WriteLine($"{"Бронь",-9}{"Гість",-16}{"Кімн.",6}{"Кат.",5}{"Заїзд",12}{"Ночей",7}{"Ціна/ніч",11}{"Сплачено",10}");
+            Console.WriteLine($"{"Бронь",-9}{"Гість",-16}{"Кімн.",6}{"Категорія",13}{"Заїзд",12}{"Ночей",7}{"Ціна/ніч",11}{"Сплачено",10}");
         }
 
         // Один рядок таблиці: запис з індексом i
@@ -578,7 +585,8 @@ namespace Hotel
         {
             string date = arrivals[i].ToString("dd.MM.yyyy");
             string mark = paid[i] ? "так" : "ні";
-            Console.WriteLine($"{bookingNumbers[i],-9}{guests[i],-16}{rooms[i],6}{categoryIds[i],5}{date,12}{nightCounts[i],7}{nightPrices[i],11:F2}{mark,10}");
+            string category = CategoryName(categoryIds[i]); // код у назву
+            Console.WriteLine($"{bookingNumbers[i],-9}{guests[i],-16}{rooms[i],6}{category,13}{date,12}{nightCounts[i],7}{nightPrices[i],11:F2}{mark,10}");
         }
         // Виводить усі бронювання таблицею; підсумок рахує окремий метод
         static void ShowBookings()
@@ -629,11 +637,26 @@ namespace Hotel
             double[] samplePrices = { 1200.0, 1800.0, 2500.0, 1200.0, 1800.0, 3500.0 };
             bool[] samplePaid = { true, false, false, true, false, true };
 
+            // Довідник порожній — створюємо 4 категорії, щоб у готових записів було що показувати
+            if (catCount == 0)
+            {
+                StoreCategory("Стандарт");
+                StoreCategory("Комфорт");
+                StoreCategory("Люкс");
+                StoreCategory("Сімейний");
+                Console.WriteLine("Довідник був порожній: додано 4 категорії.");
+            }
+            // Усі категорії вимкнені — готовим записам не було б що показувати
+            if (CountActiveCategories() == 0)
+            {
+                Console.WriteLine("Немає активних категорій, готові записи не додано.");
+                return;
+            }
             int before = count;
             for (int i = 0; i < sampleGuests.Length; i++)
             {
-                bool stored = StoreBooking(sampleGuests[i], sampleRooms[i], sampleCategories[i],
-                                           sampleDates[i], sampleNights[i], samplePrices[i], samplePaid[i]);
+                bool stored = StoreBooking(sampleGuests[i], sampleRooms[i], ActiveCategoryId(sampleCategories[i] - 1),
+                           sampleDates[i], sampleNights[i], samplePrices[i], samplePaid[i]);
                 if (!stored)
                 {
                     Console.WriteLine("Сховище заповнене.");
@@ -880,7 +903,7 @@ namespace Hotel
             Console.WriteLine("Змінюємо бронь " + bookingNumbers[index] + ". Порожній Enter лишає значення.");
             guests[index] = ReadTextKeep("Прізвище гостя (2–15 символів)", guests[index], 2, 15);
             rooms[index] = ReadIntKeep("Номер кімнати (1–999)", rooms[index], 1, 999);
-            categoryIds[index] = ReadIntKeep("Код категорії (1–4)", categoryIds[index], 1, 4);
+            categoryIds[index] = SelectCategoryKeep(categoryIds[index]);
             arrivals[index] = ReadDateKeep("Дата заїзду (дд.мм.рррр)", arrivals[index]);
             nightCounts[index] = ReadIntKeep("Кількість ночей (1–365)", nightCounts[index], 1, 365);
             nightPrices[index] = ReadDoubleKeep("Ціна за ніч, грн (0–100000)", nightPrices[index], 0, 100000);
@@ -1147,6 +1170,85 @@ namespace Hotel
             Console.WriteLine("3 — вимкнути або увімкнути");
             Console.WriteLine("0 — назад");
             Console.Write("Ваш вибір: ");
+        }
+
+        // Вибір категорії при додаванні запису: показуємо лише активні, код перевіряємо
+        static int SelectCategory()
+        {
+            Console.WriteLine("Активні категорії:");
+            PrintActiveCategories();
+            while (true)
+            {
+                int id = ReadInt("Код категорії: ", 1, 100000);
+                int index = CategoryIndex(id);
+                if (index >= 0 && catActive[index])
+                {
+                    return id;
+                }
+                Console.WriteLine("Помилка! Такої активної категорії немає.");
+            }
+        }
+
+        // Те саме при зміні запису: порожній Enter лишає поточну категорію, навіть якщо її вимкнено
+        static int SelectCategoryKeep(int current)
+        {
+            Console.WriteLine("Активні категорії:");
+            PrintActiveCategories();
+            while (true)
+            {
+                Console.Write("Код категорії [" + CategoryName(current) + "]: ");
+                string text = (Console.ReadLine() ?? "").Trim();
+
+                if (text.Length == 0)
+                {
+                    return current;
+                }
+
+                int id;
+                if (!int.TryParse(text, out id))
+                {
+                    Console.WriteLine("Помилка! Потрібне ціле число. Спробуйте ще раз.");
+                }
+                else
+                {
+                    int index = CategoryIndex(id);
+                    if (index >= 0 && catActive[index])
+                    {
+                        return id;
+                    }
+                    Console.WriteLine("Помилка! Такої активної категорії немає.");
+                }
+            }
+        }
+
+        static void PrintActiveCategories()
+        {
+            for (int i = 0; i < catCount; i++)
+            {
+                if (catActive[i])
+                {
+                    Console.WriteLine("  " + catIds[i] + " — " + catNames[i]);
+                }
+            }
+        }
+
+        // Код n-ї активної категорії (по колу): готові записи завжди мають чинну категорію
+        static int ActiveCategoryId(int n)
+        {
+            int target = n % CountActiveCategories();
+            int seen = 0;
+            for (int i = 0; i < catCount; i++)
+            {
+                if (catActive[i])
+                {
+                    if (seen == target)
+                    {
+                        return catIds[i];
+                    }
+                    seen++;
+                }
+            }
+            return -1;
         }
     }
 }
