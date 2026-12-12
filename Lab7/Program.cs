@@ -51,7 +51,7 @@ namespace Hotel
                     case "3": SearchBookings(); Pause(); break;
                     case "4": EditBooking(); Pause(); break;
                     case "5": DeleteBooking(); Pause(); break;
-                    case "6": ShowNotDone(); Pause(); break;
+                    case "6": ShowPivot(); Pause(); break;
                     case "7": ShowNotDone(); Pause(); break;
                     case "8": ShowNotDone(); Pause(); break;
                     case "9": ShowNotDone(); Pause(); break;
@@ -1250,5 +1250,116 @@ namespace Hotel
             }
             return -1;
         }
+
+        // Зведена таблиця: питає, що показувати в комірках, будує сітку й виводить її
+        static void ShowPivot()
+        {
+            if (catCount == 0)
+            {
+                Console.WriteLine("Довідник порожній, зведену таблицю побудувати неможливо.");
+                return;
+            }
+            if (count == 0)
+            {
+                Console.WriteLine("Записів поки немає.");
+                return;
+            }
+
+            Console.WriteLine("Що показувати в комірках:");
+            Console.WriteLine("1 — кількість записів");
+            Console.WriteLine("2 — суму вартості проживання (ціна × ночі), грн");
+            bool sumMode = ReadInt("Ваш вибір: ", 1, 2) == 2;
+
+            double[,] grid = BuildGrid(sumMode);
+            Console.WriteLine();
+            PrintPivot(grid, sumMode);
+        }
+
+        // Лише рахує й повертає сітку: рядки — позиції довідника, стовпці — місяці заїзду.
+        // Один метод для обох режимів: параметр sumMode обирає, що додавати в комірку
+        static double[,] BuildGrid(bool sumMode)
+        {
+            double[,] grid = new double[catCount, 12];
+            for (int k = 0; k < count; k++)
+            {
+                int row = CategoryIndex(categoryIds[k]); // позиція категорії в довіднику
+                int col = arrivals[k].Month - 1;         // місяць 1..12 → індекс 0..11
+
+                if (row >= 0)
+                {
+                    if (sumMode)
+                    {
+                        grid[row, col] += nightPrices[k] * nightCounts[k];
+                    }
+                    else
+                    {
+                        grid[row, col]++;
+                    }
+                }
+            }
+            return grid;
+        }
+
+        // Виводить сітку з підсумком рядка, підсумками стовпців і загальним підсумком в куті
+        static void PrintPivot(double[,] grid, bool sumMode)
+        {
+            int rows = grid.GetLength(0); // а не grid.Length: це кількість усіх комірок
+            int cols = grid.GetLength(1);
+            string[] months = { "Січ", "Лют", "Бер", "Кві", "Тра", "Чер", "Лип", "Сер", "Вер", "Жов", "Лис", "Гру" };
+
+            Console.WriteLine(sumMode
+                ? "Сума вартості проживання, грн (округлено), за місяцем заїзду"
+                : "Кількість записів за місяцем заїзду");
+
+            Console.Write($"{"Категорія",-11}");
+            for (int j = 0; j < cols; j++)
+            {
+                Console.Write($"{months[j],7}");
+            }
+            Console.WriteLine($"{"Разом",10}");
+
+            double[] colTotals = new double[cols]; // накопичуються через усю таблицю
+            double grandTotal = 0;
+            double rowTotalsSum = 0;               // для перевірки
+
+            for (int i = 0; i < rows; i++)
+            {
+                string name = catNames[i];
+                if (!catActive[i])
+                {
+                    name = name + "*"; // позначка вимкненої категорії
+                }
+                Console.Write($"{name,-11}");
+
+                double rowTotal = 0; // оголошено всередині: свій для кожного рядка
+                for (int j = 0; j < cols; j++)
+                {
+                    rowTotal += grid[i, j];
+                    colTotals[j] += grid[i, j];
+                    Console.Write($"{grid[i, j],7:F0}");
+                }
+                Console.WriteLine($"{rowTotal,10:F0}"); // після внутрішнього циклу
+
+                grandTotal += rowTotal;
+                rowTotalsSum += rowTotal;
+            }
+
+            Console.Write($"{"Разом",-11}");
+            double colTotalsSum = 0;
+            for (int j = 0; j < cols; j++)
+            {
+                Console.Write($"{colTotals[j],7:F0}");
+                colTotalsSum += colTotals[j];
+            }
+            Console.WriteLine($"{grandTotal,10:F0}");
+
+            Console.WriteLine("* — категорію вимкнено");
+            Console.WriteLine();
+
+            bool same = Math.Abs(rowTotalsSum - colTotalsSum) < 0.000001;
+            Console.WriteLine($"Перевірка: сума підсумків рядків = {rowTotalsSum:F2}, сума підсумків стовпців = {colTotalsSum:F2} — "
+                              + (same ? "збіглися." : "НЕ збіглися!"));
+        }
     }
+
 }
