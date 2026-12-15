@@ -578,7 +578,7 @@ namespace Hotel
         // Шапка таблиці бронювань
         static void PrintBookingsHeader()
         {
-            Console.WriteLine($"{"Бронь",-9}{"Гість",-16}{"Кімн.",6}{"Категорія",13}{"Заїзд",12}{"Ночей",7}{"Ціна/ніч",11}{"Сплачено",10}");
+            Console.WriteLine($"{"Бронь",-9}{"Гість",-16}{"Кімн.",6}{" Категорія",-13}{"Заїзд",12}{"Ночей",7}{"Ціна/ніч",11}{"Сплачено",10}");
         }
 
         // Один рядок таблиці: запис з індексом i
@@ -587,7 +587,9 @@ namespace Hotel
             string date = arrivals[i].ToString("dd.MM.yyyy");
             string mark = paid[i] ? "так" : "ні";
             string category = CategoryName(categoryIds[i]); // код у назву
-            Console.WriteLine($"{bookingNumbers[i],-9}{guests[i],-16}{rooms[i],6}{category,13}{date,12}{nightCounts[i],7}{nightPrices[i],11:F2}{mark,10}");
+            string guestCell = Fit(guests[i], 16);          // довге прізвище обрізається
+            string categoryCell = " " + Fit(category, 12);  // пробіл зліва відділяє від кімнати
+            Console.WriteLine($"{bookingNumbers[i],-9}{guestCell}{rooms[i],6}{categoryCell}{date,12}{nightCounts[i],7}{nightPrices[i],11:F2}{mark,10}");
         }
         // Виводить усі бронювання таблицею; підсумок рахує окремий метод
         static void ShowBookings()
@@ -679,18 +681,25 @@ namespace Hotel
             Console.WriteLine("Шукати за:");
             Console.WriteLine("1 — частиною прізвища гостя");
             Console.WriteLine("2 — діапазоном ціни за ніч");
-            int mode = ReadInt("Ваш вибір: ", 1, 2);
+            Console.WriteLine("3 — будь-яким текстовим полем (номер броні, прізвище, категорія)");
+            int mode = ReadInt("Ваш вибір: ", 1, 3);
 
             if (mode == 1)
             {
-                string query = ReadText("Частина прізвища (регістр має значення): ", 1, 15);
+                string query = ReadText("Частина прізвища (регістр не важливий): ", 1, 30); // запит нормалізується так само
                 SearchByGuest(query);
             }
-            else
+            else if (mode == 2)
             {
                 double low = ReadDouble("Ціна від, грн (0–100000): ", 0, 100000);
                 double high = ReadDouble("Ціна до, грн (не менше, ніж «від»): ", low, 100000); // нижня межа не більша за верхню
                 SearchByPrice(low, high);
+            }
+            else
+            {
+                string query = ReadText("Запит (шукаємо в номері броні, прізвищі й категорії): ", 1, 30);
+                bool startsOnly = ReadInt("Шукати: 1 — будь-де в рядку, 2 — тільки з початку значення: ", 1, 2) == 2;
+                SearchAnywhere(query, startsOnly);
             }
         }
 
@@ -700,7 +709,7 @@ namespace Hotel
             int found = 0;
             for (int i = 0; i < count; i++)
             {
-                if (guests[i].Contains(query))
+                if (guests[i].IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0) // регістр не важливий
                 {
                     if (found == 0)
                     {
@@ -1120,7 +1129,8 @@ namespace Hotel
             for (int i = 0; i < catCount; i++)
             {
                 string mark = catActive[i] ? "так" : "ні";
-                Console.WriteLine($"{catIds[i],5}  {catNames[i],-12}{mark,8}");
+                string nameCell = Fit(catNames[i], 12); // довга назва не ламає стовпці
+                Console.WriteLine($"{catIds[i],5}  {nameCell}{mark,8}");
             }
         }
 
@@ -1333,10 +1343,10 @@ namespace Hotel
 
             for (int i = 0; i < rows; i++)
             {
-                string name = catNames[i];
+                string name = Fit(catNames[i], 11).TrimEnd(); // довга назва обрізається
                 if (!catActive[i])
                 {
-                    name = name + "*"; // позначка вимкненої категорії
+                    name = Fit(catNames[i], 10).TrimEnd() + "*"; // позначка вимкненої категорії
                 }
                 Console.Write($"{name,-11}");
 
@@ -1418,6 +1428,17 @@ namespace Hotel
                 }
                 Console.WriteLine("Помилка! Лише літери, пробіли, дефіси й апострофи, щонайменше дві літери.");
             }
+
+            // Обрізає задовге значення з «…» і доповнює коротке пробілами до потрібної ширини
+            static string Fit(string value, int width)
+            {
+                if (value.Length <= width)
+                {
+                    return value.PadRight(width);
+                }
+                return value.Substring(0, width - 1) + "…"; // «…» — один символ, тому width - 1
+            }
+
         }
     }
 
