@@ -477,9 +477,10 @@ namespace Hotel
             while (true)
             {
                 Console.Write(prompt);
-                string text = (Console.ReadLine() ?? "").Trim();
+                string text = Normalize(Console.ReadLine());
 
                 if (text.Length >= minLength && text.Length <= maxLength)
+
                 {
                     return text;
                 }
@@ -561,7 +562,7 @@ namespace Hotel
             }
 
             // Спершу збираємо всі значення в локальні змінні...
-            string guest = ReadText("Прізвище гостя (2–15 символів): ", 2, 15);
+            string guest = ReadName("Прізвище гостя (2–30 символів): ", 2, 30);
             int room = ReadInt("Номер кімнати (1–999): ", 1, 999);
             int categoryId = SelectCategory();
             DateTime arrival = ReadDate("Дата заїзду (дд.мм.рррр): ");
@@ -768,13 +769,21 @@ namespace Hotel
             while (true)
             {
                 Console.Write(prompt + " [" + current + "]: ");
-                string text = (Console.ReadLine() ?? "").Trim();
+                string text = Normalize(Console.ReadLine());
 
                 if (text.Length == 0)
                 {
                     return current;
                 }
-                if (text.Length >= minLength && text.Length <= maxLength)
+                if (text.Length < minLength || text.Length > maxLength)
+                {
+                    Console.WriteLine("Помилка! Потрібно від " + minLength + " до " + maxLength + " символів.");
+                }
+                else if (!IsValidName(text))
+                {
+                    Console.WriteLine("Помилка! Лише літери, пробіли, дефіси й апострофи, щонайменше дві літери.");
+                }
+                else
                 {
                     return text;
                 }
@@ -901,7 +910,7 @@ namespace Hotel
             }
 
             Console.WriteLine("Змінюємо бронь " + bookingNumbers[index] + ". Порожній Enter лишає значення.");
-            guests[index] = ReadTextKeep("Прізвище гостя (2–15 символів)", guests[index], 2, 15);
+            guests[index] = ReadTextKeep("Прізвище гостя (2–30 символів)", guests[index], 2, 30);
             rooms[index] = ReadIntKeep("Номер кімнати (1–999)", rooms[index], 1, 999);
             categoryIds[index] = SelectCategoryKeep(categoryIds[index]);
             arrivals[index] = ReadDateKeep("Дата заїзду (дд.мм.рррр)", arrivals[index]);
@@ -1087,7 +1096,7 @@ namespace Hotel
                 return;
             }
 
-            string name = ReadText("Назва категорії (2–10 символів): ", 2, 10);
+            string name = ReadName("Назва категорії (2–30 символів): ", 2, 30);
             if (StoreCategory(name))
             {
                 Console.WriteLine("Додано категорію «" + name + "» з кодом " + catIds[catCount - 1] + ".");
@@ -1359,6 +1368,56 @@ namespace Hotel
             bool same = Math.Abs(rowTotalsSum - colTotalsSum) < 0.000001;
             Console.WriteLine($"Перевірка: сума підсумків рядків = {rowTotalsSum:F2}, сума підсумків стовпців = {colTotalsSum:F2} — "
                               + (same ? "збіглися." : "НЕ збіглися!"));
+        }
+
+        // Нормалізація введення: обрізає краї й стискає подвійні пробіли всередині
+        static string Normalize(string input)
+        {
+            if (input == null)
+            {
+                return ""; // Ctrl+Z у консолі дає null
+            }
+
+            string result = input.Trim(); // Trim повертає НОВИЙ рядок, тому присвоюємо
+            while (result.Contains("  "))
+            {
+                // за один прохід «а␣␣␣б» стає «а␣␣б», тому потрібен цикл
+                result = result.Replace("  ", " ");
+            }
+            return result;
+        }
+
+        // Перевірка за змістом: літери, пробіли, дефіси й апострофи, щонайменше дві літери
+        static bool IsValidName(string value)
+        {
+            int letters = 0;
+            for (int i = 0; i < value.Length; i++)
+            {
+                char c = value[i]; // char порівнюємо з одинарними лапками
+                if (char.IsLetter(c))
+                {
+                    letters++;
+                }
+                else if (c != ' ' && c != '-' && c != '\'' && c != '’')
+                {
+                    return false; // цифра чи службовий символ
+                }
+            }
+            return letters >= 2;
+        }
+
+        // Питає прізвище або назву: нормалізує, перевіряє довжину й зміст
+        static string ReadName(string prompt, int minLength, int maxLength)
+        {
+            while (true)
+            {
+                string value = ReadText(prompt, minLength, maxLength); // уже нормалізовано
+                if (IsValidName(value))
+                {
+                    return value;
+                }
+                Console.WriteLine("Помилка! Лише літери, пробіли, дефіси й апострофи, щонайменше дві літери.");
+            }
         }
     }
 
