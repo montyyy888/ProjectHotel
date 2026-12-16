@@ -1503,7 +1503,148 @@ namespace Hotel
                     Console.WriteLine("Знайдено записів: " + found + ".");
                 }
             }
-        
+        // ===== Користувачі =====
+        const int UserCapacity = 50;
+        static int[] userIds = new int[UserCapacity];
+        static string[] logins = new string[UserCapacity];
+        static int[] hashes = new int[UserCapacity];          // відбитки, а не паролі
+        static string[] fullNames = new string[UserCapacity];
+        static string[] roles = new string[UserCapacity];
+        static bool[] userActive = new bool[UserCapacity];
+        static int userCount = 0;
+        static int nextUserId = 1;
+        static int currentUser = -1;                          // -1 означає, що ніхто не увійшов
+
+        // Рахує відбиток пароля з кодів символів
+        static int PasswordHash(string password)
+        {
+            int hash = 7;
+            for (int i = 0; i < password.Length; i++)
+            {
+                hash = hash * 31 + (int)password[i];
+            }
+            return hash;
+        }
+
+        // Читає пароль, показуючи зірочки замість символів
+        static string ReadPassword(string prompt)
+        {
+            Console.Write(prompt);
+            string password = "";
+            while (true)
+            {
+                ConsoleKeyInfo key = Console.ReadKey(true);
+                if (key.Key == ConsoleKey.Enter)
+                {
+                    Console.WriteLine();
+                    return password;
+                }
+                if (key.Key == ConsoleKey.Backspace)
+                {
+                    if (password.Length > 0)
+                    {
+                        password = password.Substring(0, password.Length - 1);
+                        Console.Write("\b \b");
+                    }
+                    continue;
+                }
+                if (!char.IsControl(key.KeyChar))
+                {
+                    password += key.KeyChar;
+                    Console.Write("*");
+                }
+            }
+        }
+
+        // Єдине місце, де користувач потрапляє в масиви
+        static void StoreUser(string login, string password, string fullName, string role)
+        {
+            userIds[userCount] = nextUserId;
+            logins[userCount] = login;
+            hashes[userCount] = PasswordHash(password);
+            fullNames[userCount] = fullName;
+            roles[userCount] = role;
+            userActive[userCount] = true;
+            userCount++;
+            nextUserId++;
+        }
+
+        // Перший адміністратор створюється лише в порожньому сховищі
+        static void CreateFirstAdmin()
+        {
+            if (userCount == 0)
+            {
+                StoreUser("admin", "admin123", "Адміністратор", "адміністратор");
+            }
+        }
+
+        static bool Register()
+        {
+            if (userCount == UserCapacity)
+            {
+                Console.WriteLine("Більше користувачів додати не можна.");
+                return false;
+            }
+
+            string login = ReadText("Логін (3–20 символів): ", 3, 20);
+            for (int i = 0; i < userCount; i++)
+            {
+                if (logins[i].ToLower() == login.ToLower())
+                {
+                    Console.WriteLine("Такий логін уже зайнятий.");
+                    return false;
+                }
+            }
+
+            string password = ReadPassword("Пароль (від 4 символів): ");
+            if (password.Length < 4)
+            {
+                Console.WriteLine("Пароль закороткий.");
+                return false;
+            }
+
+            string fullName = ReadName("Прізвище та ім'я: ", 2, 40);
+            StoreUser(login, password, fullName, "користувач"); // роль не питаємо
+            Console.WriteLine($"Користувача {login} створено.");
+            return true;
+        }
+
+        // Повертає індекс користувача або -1
+        static int Login()
+        {
+            string login = ReadText("Логін: ", 1, 20);
+            string password = ReadPassword("Пароль: ");
+            int hash = PasswordHash(password);
+
+            for (int i = 0; i < userCount; i++)
+            {
+                if (logins[i].ToLower() == login.ToLower() && hashes[i] == hash && userActive[i])
+                {
+                    Console.WriteLine("Вітаємо, " + fullNames[i] + "!");
+                    return i;
+                }
+            }
+
+            Console.WriteLine("Неправильний логін або пароль.");
+            return -1;
+        }
+
+        static bool IsAdmin()
+        {
+            return currentUser >= 0 && roles[currentUser] == "адміністратор";
+        }
+
+        // Захист дії: відмовляє, якщо роль не та
+        static bool RequireAdmin()
+        {
+            if (IsAdmin())
+            {
+                return true;
+            }
+            Console.WriteLine("Відмовлено: дія доступна лише адміністратору.");
+            return false;
+        }
+
     }
 }
 
