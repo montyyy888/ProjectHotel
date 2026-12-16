@@ -34,13 +34,34 @@ namespace Hotel
         static void Main(string[] args)
         {
             Console.OutputEncoding = Encoding.UTF8;
+            Console.InputEncoding = Encoding.Unicode; // щоб читати кирилицю й емодзі
+            CreateFirstAdmin();
 
             bool running = true;
             while (running)
             {
-                ShowMenu();
+                // Поки ніхто не увійшов, доступні лише вхід і реєстрація
+                if (currentUser == -1)
+                {
+                    PrintTitle("Готель: вхід");
+                    Console.WriteLine("1 — увійти");
+                    Console.WriteLine("2 — зареєструватися");
+                    Console.WriteLine("0 — вихід");
+                    Console.Write("Ваш вибір: ");
+                    string start = (Console.ReadLine() ?? "").Trim();
+                    Console.WriteLine();
 
-                // Trim прибирає випадкові пробіли, null буває при Ctrl+Z
+                    switch (start)
+                    {
+                        case "1": currentUser = Login(); Pause(); break;
+                        case "2": Register(); Pause(); break;
+                        case "0": running = false; break;
+                        default: Console.WriteLine("Немає такого пункту."); Pause(); break;
+                    }
+                    continue;
+                }
+
+                ShowMenu();
                 string choice = (Console.ReadLine() ?? "").Trim();
                 Console.WriteLine();
 
@@ -59,6 +80,9 @@ namespace Hotel
                     case "11": FillSample(); Pause(); break;
                     case "12": RunExercises(); break;
                     case "13": ShowSummary(); Pause(); break;
+                    case "14": ChangePassword(); Pause(); break;
+                    case "15": ShowCodes(); Pause(); break;
+                    case "16": currentUser = -1; Console.Clear(); break;
                     case "0": running = false; break;
                     default:
                         Console.WriteLine("Немає такого пункту. Спробуйте ще раз.");
@@ -68,22 +92,29 @@ namespace Hotel
             }
             Console.WriteLine("До побачення!");
         }
+
         static void ShowMenu()
         {
-            PrintTitle("Готель");
+            PrintTitle("Готель (" + logins[currentUser] + ", " + roles[currentUser] + ")");
             Console.WriteLine("1 — показати всі записи");
-            Console.WriteLine("2 — додати запис");
             Console.WriteLine("3 — знайти за умовою");
-            Console.WriteLine("4 — змінити запис");
-            Console.WriteLine("5 — видалити запис");
             Console.WriteLine("6 — зведена таблиця");
-            Console.WriteLine("7 — зберегти у файл");
-            Console.WriteLine("8 — завантажити з файлу");
-            Console.WriteLine("9 — експорт у CSV");
-            Console.WriteLine("10 — довідник категорій");
-            Console.WriteLine("11 — заповнити готовими записами");
-            Console.WriteLine("12 — вправи попередніх робіт (лаб. 7–9)");
-            Console.WriteLine("13 — підсумки");
+            Console.WriteLine("14 — змінити пароль");
+            Console.WriteLine("16 — вийти з облікового запису");
+            if (IsAdmin())
+            {
+                Console.WriteLine("2 — додати запис");
+                Console.WriteLine("4 — змінити запис");
+                Console.WriteLine("5 — видалити запис");
+                Console.WriteLine("7 — зберегти у файл");
+                Console.WriteLine("8 — завантажити з файлу");
+                Console.WriteLine("9 — експорт у CSV");
+                Console.WriteLine("10 — довідник категорій");
+                Console.WriteLine("11 — заповнити готовими записами");
+                Console.WriteLine("12 — вправи попередніх робіт (лаб. 7–9)");
+                Console.WriteLine("13 — підсумки");
+                Console.WriteLine("15 — дослід із кодами символів");
+            }
             Console.WriteLine("0 — вихід");
             Console.Write("Ваш вибір: ");
         }
@@ -97,6 +128,7 @@ namespace Hotel
         // Підменю: вправи лабораторних 7–9, які вже працювали
         static void RunExercises()
         {
+            if (!RequireAdmin()) return;
             double[] priceList = new double[Capacity];   // ціни за ніч (лаб. 9)
             int priceCount = 0;                          // скільки місць зайнято
 
@@ -549,6 +581,7 @@ namespace Hotel
         // Збирає всі поля з перевіркою й додає бронювання
         static void AddBooking()
         {
+            if (!RequireAdmin()) return;
             if (count == Capacity)
             {
                 Console.WriteLine("Сховище заповнене, видаліть щось зайве.");
@@ -629,6 +662,7 @@ namespace Hotel
         // Заповнює сховище готовими записами без запитань
         static void FillSample()
         {
+            if (!RequireAdmin()) return;
             string[] sampleGuests = { "Коваленко", "Шевченко", "Мельник", "Бондаренко", "Ткаченко", "Олійник" };
             int[] sampleRooms = { 101, 205, 312, 104, 220, 401 };
             int[] sampleCategories = { 1, 2, 3, 1, 2, 4 };
@@ -798,7 +832,6 @@ namespace Hotel
                 {
                     return text;
                 }
-                Console.WriteLine("Помилка! Потрібно від " + minLength + " до " + maxLength + " символів.");
             }
         }
 
@@ -906,6 +939,7 @@ namespace Hotel
         // Зміна запису за номером; номер броні не редагується
         static void EditBooking()
         {
+            if (!RequireAdmin()) return;
             if (count == 0)
             {
                 Console.WriteLine("Сховище порожнє.");
@@ -934,6 +968,7 @@ namespace Hotel
         // Видалення за номером: три перевірки, підтвердження, зсув усіх масивів, count--
         static void DeleteBooking()
         {
+            if (!RequireAdmin()) return;
             if (count == 0)
             {
                 Console.WriteLine("Сховище порожнє.");
@@ -1020,6 +1055,7 @@ namespace Hotel
         // Виводить підсумки; порожнє сховище дає повідомлення, а не NaN
         static void ShowSummary()
         {
+            if (!RequireAdmin()) return;
             if (count == 0)
             {
                 Console.WriteLine("Сховище порожнє, підсумків немає.");
@@ -1101,6 +1137,7 @@ namespace Hotel
 
         static void AddCategory()
         {
+            if (!RequireAdmin()) return;
             if (catCount == CatCapacity)
             {
                 Console.WriteLine("Довідник заповнений.");
@@ -1139,6 +1176,7 @@ namespace Hotel
         // Позицію не видаляють, а вимикають (або вмикають назад): старі записи лишаються читабельними
         static void ToggleCategory()
         {
+            if (!RequireAdmin()) return;
             if (catCount == 0)
             {
                 Console.WriteLine("Довідник порожній.");
@@ -1161,6 +1199,7 @@ namespace Hotel
         // Підменю довідника
         static void RunCategories()
         {
+            if (!RequireAdmin()) return;
             bool inside = true;
             while (inside)
             {
@@ -1432,77 +1471,77 @@ namespace Hotel
             }
         }
 
-            // Обрізає задовге значення з «…» і доповнює коротке пробілами до потрібної ширини
-            static string Fit(string value, int width)
+        // Обрізає задовге значення з «…» і доповнює коротке пробілами до потрібної ширини
+        static string Fit(string value, int width)
+        {
+            if (value.Length <= width)
             {
-                if (value.Length <= width)
+                return value.PadRight(width);
+            }
+            return value.Substring(0, width - 1) + "…"; // «…» — один символ, тому width - 1
+        }
+
+        // Чи збігається значення із запитом: будь-де в рядку або тільки з початку; регістр не важливий
+        static bool Matches(string value, string query, bool startsOnly)
+        {
+            if (startsOnly)
+            {
+                return value.StartsWith(query, StringComparison.OrdinalIgnoreCase);
+            }
+            return value.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+
+        // Додає назву поля до переліку через кому
+        static string AppendField(string list, string field)
+        {
+            if (list.Length == 0)
+            {
+                return field;
+            }
+            return list + ", " + field;
+        }
+
+        // Пошук в усіх текстових полях; під кожним результатом — у яких саме полях збіг
+        static void SearchAnywhere(string query, bool startsOnly)
+        {
+            int found = 0;
+            for (int i = 0; i < count; i++)
+            {
+                string fieldsFound = "";
+                if (Matches(bookingNumbers[i], query, startsOnly))
                 {
-                    return value.PadRight(width);
+                    fieldsFound = AppendField(fieldsFound, "номер броні");
                 }
-                return value.Substring(0, width - 1) + "…"; // «…» — один символ, тому width - 1
+                if (Matches(guests[i], query, startsOnly))
+                {
+                    fieldsFound = AppendField(fieldsFound, "прізвище");
+                }
+                if (Matches(CategoryName(categoryIds[i]), query, startsOnly))
+                {
+                    fieldsFound = AppendField(fieldsFound, "категорія");
+                }
+
+                if (fieldsFound.Length > 0)
+                {
+                    if (found == 0)
+                    {
+                        PrintBookingsHeader();
+                    }
+                    PrintBookingRow(i);
+                    Console.WriteLine("          збіг у полі: " + fieldsFound);
+                    found++;
+                }
             }
 
-            // Чи збігається значення із запитом: будь-де в рядку або тільки з початку; регістр не важливий
-            static bool Matches(string value, string query, bool startsOnly)
+            if (found == 0)
             {
-                if (startsOnly)
-                {
-                    return value.StartsWith(query, StringComparison.OrdinalIgnoreCase);
-                }
-                return value.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0;
+                Console.WriteLine("За запитом «" + query + "» нічого не знайдено.");
             }
-
-            // Додає назву поля до переліку через кому
-            static string AppendField(string list, string field)
+            else
             {
-                if (list.Length == 0)
-                {
-                    return field;
-                }
-                return list + ", " + field;
+                Console.WriteLine("Знайдено записів: " + found + ".");
             }
-
-            // Пошук в усіх текстових полях; під кожним результатом — у яких саме полях збіг
-            static void SearchAnywhere(string query, bool startsOnly)
-            {
-                int found = 0;
-                for (int i = 0; i < count; i++)
-                {
-                    string fieldsFound = "";
-                    if (Matches(bookingNumbers[i], query, startsOnly))
-                    {
-                        fieldsFound = AppendField(fieldsFound, "номер броні");
-                    }
-                    if (Matches(guests[i], query, startsOnly))
-                    {
-                        fieldsFound = AppendField(fieldsFound, "прізвище");
-                    }
-                    if (Matches(CategoryName(categoryIds[i]), query, startsOnly))
-                    {
-                        fieldsFound = AppendField(fieldsFound, "категорія");
-                    }
-
-                    if (fieldsFound.Length > 0)
-                    {
-                        if (found == 0)
-                        {
-                            PrintBookingsHeader();
-                        }
-                        PrintBookingRow(i);
-                        Console.WriteLine("          збіг у полі: " + fieldsFound);
-                        found++;
-                    }
-                }
-
-                if (found == 0)
-                {
-                    Console.WriteLine("За запитом «" + query + "» нічого не знайдено.");
-                }
-                else
-                {
-                    Console.WriteLine("Знайдено записів: " + found + ".");
-                }
-            }
+        }
         // ===== Користувачі =====
         const int UserCapacity = 50;
         static int[] userIds = new int[UserCapacity];
@@ -1677,8 +1716,8 @@ namespace Hotel
             Console.WriteLine("Пароль змінено.");
         }
 
-    }
-            // Дослід: символ, його код і кількість байтів у UTF-8
+
+        // Дослід: символ, його код і кількість байтів у UTF-8
         static void ShowCodes()
         {
             if (!RequireAdmin()) return;
@@ -1707,5 +1746,6 @@ namespace Hotel
             Console.WriteLine($"Разом байтів UTF-8: {Encoding.UTF8.GetByteCount(text)}");
         }
     }
+}
 
 
