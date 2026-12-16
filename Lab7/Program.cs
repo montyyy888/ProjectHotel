@@ -1644,6 +1644,38 @@ namespace Hotel
             Console.WriteLine("Відмовлено: дія доступна лише адміністратору.");
             return false;
         }
+        static void ChangePassword()
+        {
+            if (currentUser < 0)
+            {
+                Console.WriteLine("Спершу увійдіть.");
+                return;
+            }
+
+            string oldPassword = ReadPassword("Поточний пароль: ");
+            if (PasswordHash(oldPassword) != hashes[currentUser])
+            {
+                Console.WriteLine("Неправильний поточний пароль.");
+                return;
+            }
+
+            string first = ReadPassword("Новий пароль (від 4 символів): ");
+            if (first.Length < 4)
+            {
+                Console.WriteLine("Пароль закороткий.");
+                return;
+            }
+
+            string second = ReadPassword("Повторіть новий пароль: ");
+            if (first != second)
+            {
+                Console.WriteLine("Паролі не збіглися.");
+                return;
+            }
+
+            hashes[currentUser] = PasswordHash(first);
+            Console.WriteLine("Пароль змінено.");
+        }
 
     }
 }
