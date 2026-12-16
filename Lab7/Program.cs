@@ -1678,6 +1678,34 @@ namespace Hotel
         }
 
     }
-}
+            // Дослід: символ, його код і кількість байтів у UTF-8
+        static void ShowCodes()
+        {
+            if (!RequireAdmin()) return;
+
+            Console.Write("Введіть рядок: ");
+            string text = Console.ReadLine() ?? "";
+
+            Console.WriteLine($"{"Символ",-10}{"Код",10}{"Байтів",8}");
+            for (int i = 0; i < text.Length; i++)
+            {
+                int length = 1;
+                int code = (int)text[i];
+                if (char.IsSurrogatePair(text, i)) // емодзі займає два char
+                {
+                    length = 2;
+                    code = char.ConvertToUtf32(text, i);
+                }
+
+                string symbol = text.Substring(i, length);
+                string shown = symbol == " " ? "пробіл" : symbol;
+                Console.WriteLine($"{shown,-10}{code,10}{Encoding.UTF8.GetByteCount(symbol),8}");
+                i += length - 1;
+            }
+
+            Console.WriteLine($"Разом char (Length): {text.Length}");
+            Console.WriteLine($"Разом байтів UTF-8: {Encoding.UTF8.GetByteCount(text)}");
+        }
+    }
 
 
