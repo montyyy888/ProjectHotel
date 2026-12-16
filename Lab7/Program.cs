@@ -281,18 +281,18 @@ namespace Hotel
         {
             return category * day;
         }
-
-        // Сума по одному дню для всіх категорій
-        static int CalculateColumnSum(int rows, int day)
+        // Сума по стовпцю: скільки номерів зайнято в день col по всіх категоріях
+        static int CalculateColumnSum(int rows, int col)
         {
             int sum = 0;
             for (int i = 1; i <= rows; i++)
             {
-                sum += CalculateOccupied(i, day);
+                sum += CalculateOccupied(i, col);
             }
             return sum;
         }
 
+        // Шапка таблиці завантаженості
         static void PrintOccupancyHeader(int cols)
         {
             Console.Write($"{"Категорія",-12}");
@@ -523,6 +523,7 @@ namespace Hotel
                 Console.WriteLine("Помилка! Введіть «так» або «ні».");
             }
         }
+
 
         // Єдине місце, де запис потрапляє в усі масиви; false, якщо сховище заповнене
         static bool StoreBooking(string guest, int room, int categoryId, DateTime arrival, int nightCount, double price, bool isPaid)
@@ -792,6 +793,7 @@ namespace Hotel
                 {
                     Console.WriteLine("Помилка! Лише літери, пробіли, дефіси й апострофи, щонайменше дві літери.");
                 }
+
                 else
                 {
                     return text;
@@ -1428,6 +1430,7 @@ namespace Hotel
                 }
                 Console.WriteLine("Помилка! Лише літери, пробіли, дефіси й апострофи, щонайменше дві літери.");
             }
+        }
 
             // Обрізає задовге значення з «…» і доповнює коротке пробілами до потрібної ширини
             static string Fit(string value, int width)
@@ -1439,7 +1442,69 @@ namespace Hotel
                 return value.Substring(0, width - 1) + "…"; // «…» — один символ, тому width - 1
             }
 
-        }
-    }
+            // Чи збігається значення із запитом: будь-де в рядку або тільки з початку; регістр не важливий
+            static bool Matches(string value, string query, bool startsOnly)
+            {
+                if (startsOnly)
+                {
+                    return value.StartsWith(query, StringComparison.OrdinalIgnoreCase);
+                }
+                return value.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0;
+            }
 
+            // Додає назву поля до переліку через кому
+            static string AppendField(string list, string field)
+            {
+                if (list.Length == 0)
+                {
+                    return field;
+                }
+                return list + ", " + field;
+            }
+
+            // Пошук в усіх текстових полях; під кожним результатом — у яких саме полях збіг
+            static void SearchAnywhere(string query, bool startsOnly)
+            {
+                int found = 0;
+                for (int i = 0; i < count; i++)
+                {
+                    string fieldsFound = "";
+                    if (Matches(bookingNumbers[i], query, startsOnly))
+                    {
+                        fieldsFound = AppendField(fieldsFound, "номер броні");
+                    }
+                    if (Matches(guests[i], query, startsOnly))
+                    {
+                        fieldsFound = AppendField(fieldsFound, "прізвище");
+                    }
+                    if (Matches(CategoryName(categoryIds[i]), query, startsOnly))
+                    {
+                        fieldsFound = AppendField(fieldsFound, "категорія");
+                    }
+
+                    if (fieldsFound.Length > 0)
+                    {
+                        if (found == 0)
+                        {
+                            PrintBookingsHeader();
+                        }
+                        PrintBookingRow(i);
+                        Console.WriteLine("          збіг у полі: " + fieldsFound);
+                        found++;
+                    }
+                }
+
+                if (found == 0)
+                {
+                    Console.WriteLine("За запитом «" + query + "» нічого не знайдено.");
+                }
+                else
+                {
+                    Console.WriteLine("Знайдено записів: " + found + ".");
+                }
+            }
+        
+    }
 }
+
+
